@@ -10,7 +10,11 @@ enum class DialogState {
     Start = 0,
     Echo,
     AwaitTitle,
-    AwaitDeadline
+    AwaitDeadline,
+    AwaitDescription,
+    EditTitle,
+    EditDeadline,
+    EditDescription
 };
 
 std::string toString(DialogState state);

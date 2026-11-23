@@ -7,6 +7,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 if(MSVC)
     set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+    add_compile_options(/utf-8)
 elseif(MINGW)
     add_link_options(-static -static-libgcc -static-libstdc++)
 endif()
@@ -61,6 +62,7 @@ target_link_libraries(deadline_repo
 
 # коммуникация с ботом; линкуется с cpr, nlohmann_json
 add_library(deadline_client STATIC
+    src/client/IClient.cpp
     src/client/TelegramClient.cpp
     src/client/RetryingTelegramClient.cpp
     src/client/ConsoleClient.cpp
@@ -92,3 +94,8 @@ target_link_libraries(deadline_bot PRIVATE
     deadline_client
     deadline_dialog
 )
+
+option(DEADLINE_BOT_CONSOLE_MODE "Собрать бота с консольным клиентом вместо Telegram" OFF)
+if(DEADLINE_BOT_CONSOLE_MODE)
+    target_compile_definitions(deadline_bot PRIVATE DEADLINE_BOT_CONSOLE_MODE)
+endif()

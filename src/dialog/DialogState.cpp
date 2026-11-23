@@ -14,6 +14,14 @@ std::string toString(DialogState state) {
         return "AwaitTitle";
     case DialogState::AwaitDeadline:
         return "AwaitDeadline";
+    case DialogState::AwaitDescription:
+        return "AwaitDescription";
+    case DialogState::EditTitle:
+        return "EditTitle";
+    case DialogState::EditDeadline:
+        return "EditDeadline";
+    case DialogState::EditDescription:
+        return "EditDescription";
     }
     return "Start";
 }
@@ -27,6 +35,14 @@ DialogState stateFromString(std::string_view name) {
         return DialogState::AwaitTitle;
     if (name == "AwaitDeadline")
         return DialogState::AwaitDeadline;
+    if (name == "AwaitDescription")
+        return DialogState::AwaitDescription;
+    if (name == "EditTitle")
+        return DialogState::EditTitle;
+    if (name == "EditDeadline")
+        return DialogState::EditDeadline;
+    if (name == "EditDescription")
+        return DialogState::EditDescription;
 
     throw std::invalid_argument("Cant convert \"" + std::string(name) + "\" to DialogState");
 }

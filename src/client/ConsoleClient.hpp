@@ -15,6 +15,9 @@ public:
 
     std::vector<Update> getUpdates(std::int64_t marker, int timeoutSec) const override;
     void sendMessage(std::int64_t chatId, const std::string& text) const override;
+    void sendMessage(std::int64_t chatId,
+                     const std::string& text,
+                     const InlineKeyboard& keyboard) const override;
 
     bool eof() const noexcept;
 

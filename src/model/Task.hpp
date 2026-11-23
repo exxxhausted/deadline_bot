@@ -3,6 +3,11 @@
 
 #include "Date.hpp"
 
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <utility>
+
 namespace lstu {
 
 struct Task {

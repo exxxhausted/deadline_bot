@@ -1,6 +1,11 @@
 // Закомментируй эту строку, чтобы собрать бота с Telegram-клиентом.
 //#define CONSOLE_MODE
 
+// Или соберите проект с -DDEADLINE_BOT_CONSOLE_MODE=ON.
+#ifdef DEADLINE_BOT_CONSOLE_MODE
+#define CONSOLE_MODE
+#endif
+
 #ifdef CONSOLE_MODE
 #include "ConsoleClient.hpp"
 #else
@@ -76,6 +81,11 @@ int main() {
             std::this_thread::sleep_for(retryDelay);                // всех чатах
             continue;                                               //
         }                                                           //
+
+#ifdef CONSOLE_MODE
+        if (client->eof())
+            break;
+#endif
 
         for (const auto& update : updates) {
             if (g_stopRequested) break;

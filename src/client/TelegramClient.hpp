@@ -23,6 +23,19 @@ public:
      */
     void sendMessage(std::int64_t chatId, const std::string& text) const override;
 
+    /**
+     * @throws ApiException: ReachedTimeout, NetworkFailure, HttpError, ApiNotOk, UnexpectedFormat
+     */
+    void sendMessage(std::int64_t chatId,
+                     const std::string& text,
+                     const InlineKeyboard& keyboard) const override;
+
+    /**
+     * @throws ApiException: ReachedTimeout, NetworkFailure, HttpError, ApiNotOk, UnexpectedFormat
+     */
+    void answerCallbackQuery(const std::string& callbackQueryId,
+                             const std::string& text) const override;
+
 private:
 
     std::string url(const std::string& method) const;

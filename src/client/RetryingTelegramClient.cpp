@@ -14,12 +14,11 @@ RetryingTelegramClient::RetryingTelegramClient(std::string token,
     m_retryDelay(retryDelay)
 {}
 
-std::vector<Update>
-RetryingTelegramClient::getUpdates(std::int64_t marker, int timeoutSec) const
-{
+void RetryingTelegramClient::withRetry(const std::function<void()>& action) const {
     for (int attempt = 1;; ++attempt) {
         try {
-            return TelegramClient::getUpdates(marker, timeoutSec);
+            action();
+            return;
         } catch (const ReachedTimeout&) {
             throw;
         } catch (const NetworkFailure&) {
@@ -36,27 +35,41 @@ RetryingTelegramClient::getUpdates(std::int64_t marker, int timeoutSec) const
     }
 }
 
+std::vector<Update>
+RetryingTelegramClient::getUpdates(std::int64_t marker, int timeoutSec) const
+{
+    std::vector<Update> updates;
+    withRetry([&] {
+        updates = TelegramClient::getUpdates(marker, timeoutSec);
+    });
+    return updates;
+}
+
 void
 RetryingTelegramClient::sendMessage(std::int64_t chatId, const std::string& text) const
 {
-    for (int attempt = 1;; ++attempt) {
-        try {
-            TelegramClient::sendMessage(chatId, text);
-            return;
-        } catch (const ReachedTimeout&) {
-            throw;
-        } catch (const NetworkFailure&) {
-            if (attempt >= m_attempts)
-                throw;
-        } catch (const HttpError& error) {
-            if (!error.isRetryable() || attempt >= m_attempts)
-                throw;
-        } catch (const UnexpectedFormat&) {
-            if (attempt >= m_attempts)
-                throw;
-        }
-        std::this_thread::sleep_for(m_retryDelay);
-    }
+    withRetry([&] {
+        TelegramClient::sendMessage(chatId, text);
+    });
+}
+
+void
+RetryingTelegramClient::sendMessage(std::int64_t chatId,
+                                    const std::string& text,
+                                    const InlineKeyboard& keyboard) const
+{
+    withRetry([&] {
+        TelegramClient::sendMessage(chatId, text, keyboard);
+    });
+}
+
+void
+RetryingTelegramClient::answerCallbackQuery(const std::string& callbackQueryId,
+                                            const std::string& text) const
+{
+    withRetry([&] {
+        TelegramClient::answerCallbackQuery(callbackQueryId, text);
+    });
 }
 
 } // namespace lstu
