@@ -1,0 +1,35 @@
+digraph OBS {
+    graph [
+        rankdir=TB,
+        nodesep=0.45,
+        ranksep=0.55,
+        pad=0.2,
+        bgcolor="white"
+    ];
+    node [
+        shape=box,
+        style="rounded,filled",
+        fillcolor="#f5f5f5",
+        color="#404040",
+        penwidth=0.8,
+        fontname="Cambria",
+        fontsize=11,
+        margin="0.12,0.06"
+    ];
+    edge [
+        color="#606060",
+        penwidth=0.8,
+        arrowsize=0.6
+    ];
+
+    zk [label="Заказчик\n(преподаватель)", fillcolor="#fdf1de", style="rounded,filled,dashed"];
+    rp [label="РП — руководитель проекта\n(совмещает: младший разработчик)", fillcolor="#dbe5f1", penwidth=1.2];
+    vr [label="ВР — ведущий разработчик\n(ядро, интеграция, диалог)"];
+    od [label="ОД — ответственный\nза пояснительную записку"];
+    op [label="ОП — ответственный\nза презентацию и защиту"];
+
+    zk -> rp [style=dashed, label="требования,\nприёмка", fontname="Cambria", fontsize=9];
+    rp -> vr;
+    rp -> od;
+    rp -> op;
+}

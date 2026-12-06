@@ -1,0 +1,132 @@
+digraph WBS {
+    graph [
+        rankdir=TB,
+        nodesep=0.14,
+        ranksep=0.30,
+        pad=0.12,
+        bgcolor="white",
+        newrank=true
+    ];
+    node [
+        shape=box,
+        style="rounded,filled",
+        fillcolor="#f7f7f7",
+        color="#404040",
+        penwidth=0.8,
+        fontname="Cambria",
+        fontsize=9.5,
+        margin="0.06,0.03"
+    ];
+    edge [
+        color="#606060",
+        penwidth=0.7,
+        arrowsize=0.5
+    ];
+
+    root [label="1. Проект\n«Telegram-бот учёта\nзадач с дедлайнами»", fillcolor="#dbe5f1", fontsize=11, penwidth=1.2];
+
+    subgraph cluster_11 {
+        color="#c8d4e6"; style="rounded"; penwidth=0.8; margin=6;
+        p11 [label="1.1. Инициация\nи планирование", fillcolor="#e8eef7"];
+        w111 [label="1.1.1. Анализ требо-\nваний, аналогов, функций"];
+        w112 [label="1.1.2. WBS и перечень\nработ"];
+        w113 [label="1.1.3. Команда, матрица\nРАЗУ, план-график"];
+        p11 -> w111;
+        w111 -> w112 [style=invis];
+        w112 -> w113 [style=invis];
+    }
+
+    subgraph cluster_12 {
+        color="#c8d4e6"; style="rounded"; penwidth=0.8; margin=6;
+        p12 [label="1.2. Проектирование", fillcolor="#e8eef7"];
+        w121 [label="1.2.1. Архитектура\nи CMake-структура"];
+        w122 [label="1.2.2. Схема БД\nи модель данных"];
+        w123 [label="1.2.3. Машина состояний\nдиалога"];
+        w124 [label="1.2.4. Репозиторий\nи соглашения о коде"];
+        p12 -> w121;
+        w121 -> w122 [style=invis];
+        w122 -> w123 [style=invis];
+        w123 -> w124 [style=invis];
+    }
+
+    subgraph cluster_13 {
+        color="#c8d4e6"; style="rounded"; penwidth=0.8; margin=6;
+        p13 [label="1.3. Разработка\nядра", fillcolor="#e8eef7"];
+        w131 [label="1.3.1. Модель задачи"];
+        w132 [label="1.3.2. Разбор и формат\nдат"];
+        w133 [label="1.3.3. Репозиторий: CRUD,\nвыборки, пагинация"];
+        w134 [label="1.3.4. Хранение состоя-\nния сессий"];
+        p13 -> w131;
+        w131 -> w132 [style=invis];
+        w132 -> w133 [style=invis];
+        w133 -> w134 [style=invis];
+    }
+
+    subgraph cluster_14 {
+        color="#c8d4e6"; style="rounded"; penwidth=0.8; margin=6;
+        p14 [label="1.4. Интеграция\nс Telegram", fillcolor="#e8eef7"];
+        w141 [label="1.4.1. IClient\nи TelegramClient"];
+        w142 [label="1.4.2. RetryingTelegram-\nClient (повторы)"];
+        w143 [label="1.4.3. ConsoleClient\nдля отладки"];
+        w144 [label="1.4.4. Разбор update\nи маршрутизация"];
+        p14 -> w141;
+        w141 -> w142 [style=invis];
+        w142 -> w143 [style=invis];
+        w143 -> w144 [style=invis];
+    }
+
+    subgraph cluster_15 {
+        color="#c8d4e6"; style="rounded"; penwidth=0.8; margin=6;
+        p15 [label="1.5. Диалоговая\nлогика", fillcolor="#e8eef7"];
+        w151 [label="1.5.1. /start, /help\nи главное меню"];
+        w152 [label="1.5.2. Добавление\nзадачи"];
+        w153 [label="1.5.3. Список, карточка,\nпагинация"];
+        w154 [label="1.5.4. Редактирование\nполей задачи"];
+        w155 [label="1.5.5. Удаление\nс подтверждением"];
+        w156 [label="1.5.6. Выполнение, архив,\nкнопки выбора даты"];
+        p15 -> w151;
+        w151 -> w152 [style=invis];
+        w152 -> w153 [style=invis];
+        w153 -> w154 [style=invis];
+        w154 -> w155 [style=invis];
+        w155 -> w156 [style=invis];
+    }
+
+    subgraph cluster_16 {
+        color="#c8d4e6"; style="rounded"; penwidth=0.8; margin=6;
+        p16 [label="1.6. Тестирование\nи приёмка", fillcolor="#e8eef7"];
+        w161 [label="1.6.1. Тестирование\nв консольном режиме"];
+        w162 [label="1.6.2. Тестирование\nв Telegram, дефекты"];
+        w163 [label="1.6.3. Демонстрация\nи приёмка"];
+        p16 -> w161;
+        w161 -> w162 [style=invis];
+        w162 -> w163 [style=invis];
+    }
+
+    subgraph cluster_17 {
+        color="#c8d4e6"; style="rounded"; penwidth=0.8; margin=6;
+        p17 [label="1.7. Документация\nи защита", fillcolor="#e8eef7"];
+        w171 [label="1.7.1. Материалы и структура\nпояснительной записки"];
+        w172 [label="1.7.2. Раздел «Анализ\nпредметной области»"];
+        w173 [label="1.7.3. Раздел «Проектирование\nсистемы»"];
+        w174 [label="1.7.4. Раздел «Реализация\nи тестирование»"];
+        w175 [label="1.7.5. Раздел «Управление\nпроектом»"];
+        w176 [label="1.7.6. Оформление по ГОСТ,\nнормоконтроль"];
+        w177 [label="1.7.7. Сценарий доклада"];
+        w178 [label="1.7.8. Слайды и диаграммы"];
+        w179 [label="1.7.9. Репетиция защиты"];
+        w1710 [label="1.7.10. Сдача отчёта\nи защита"];
+        p17 -> w171;
+        w171 -> w172 [style=invis];
+        w172 -> w173 [style=invis];
+        w173 -> w174 [style=invis];
+        w174 -> w175 [style=invis];
+        w175 -> w176 [style=invis];
+        w176 -> w177 [style=invis];
+        w177 -> w178 [style=invis];
+        w178 -> w179 [style=invis];
+        w179 -> w1710 [style=invis];
+    }
+
+    root -> {p11 p12 p13 p14 p15 p16 p17};
+}
