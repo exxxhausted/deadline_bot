@@ -50,6 +50,16 @@ public:
                              const std::string& text,
                              const InlineKeyboard& keyboard) const;
 
+    /**
+     * Отправляет сообщение с inline-клавиатурой и разметкой текста.
+     * parseMode — «HTML» или «MarkdownV2»; пустая строка означает обычный текст.
+     * По умолчанию разметка игнорируется (полезно для консольного клиента).
+     */
+    virtual void sendMessage(std::int64_t chatId,
+                             const std::string& text,
+                             const InlineKeyboard& keyboard,
+                             const std::string& parseMode) const;
+
     /** Подтверждает нажатие кнопки, чтобы убрать индикатор загрузки в Telegram. */
     virtual void answerCallbackQuery(const std::string& callbackQueryId,
                                      const std::string& text) const;

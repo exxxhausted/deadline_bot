@@ -64,6 +64,17 @@ RetryingTelegramClient::sendMessage(std::int64_t chatId,
 }
 
 void
+RetryingTelegramClient::sendMessage(std::int64_t chatId,
+                                    const std::string& text,
+                                    const InlineKeyboard& keyboard,
+                                    const std::string& parseMode) const
+{
+    withRetry([&] {
+        TelegramClient::sendMessage(chatId, text, keyboard, parseMode);
+    });
+}
+
+void
 RetryingTelegramClient::answerCallbackQuery(const std::string& callbackQueryId,
                                             const std::string& text) const
 {

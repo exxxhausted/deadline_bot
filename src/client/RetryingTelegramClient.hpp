@@ -21,6 +21,10 @@ public:
     void sendMessage(std::int64_t chatId,
                      const std::string& text,
                      const InlineKeyboard& keyboard) const override;
+    void sendMessage(std::int64_t chatId,
+                     const std::string& text,
+                     const InlineKeyboard& keyboard,
+                     const std::string& parseMode) const override;
     void answerCallbackQuery(const std::string& callbackQueryId,
                              const std::string& text) const override;
 

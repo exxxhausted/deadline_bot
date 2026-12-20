@@ -45,6 +45,7 @@ FetchContent_MakeAvailable(json)
 add_library(deadline_model STATIC
     src/model/Date.cpp
     src/model/Task.cpp
+    src/model/LoadModel.cpp
 )
 target_include_directories(deadline_model PUBLIC src/model)
 
@@ -52,7 +53,7 @@ target_include_directories(deadline_model PUBLIC src/model)
 add_library(deadline_repo STATIC
     src/repo/TaskRepository.cpp
 )
-target_include_directories(deadline_repo PUBLIC src/repo)
+target_include_directories(deadline_repo PUBLIC src/repo src/dialog)
 target_link_libraries(deadline_repo
     PRIVATE deadline_model
     PRIVATE deadline_dialog
@@ -73,6 +74,28 @@ target_link_libraries(deadline_client PRIVATE
     nlohmann_json::nlohmann_json
 )
 
+# представление: экран нагрузки на неделю; линкуется с deadline_model, deadline_client
+add_library(deadline_view STATIC
+    src/view/WeekView.cpp
+)
+target_include_directories(deadline_view PUBLIC src/view)
+target_link_libraries(deadline_view
+    PUBLIC deadline_model
+    PUBLIC deadline_client
+)
+
+# сервисы: напоминания о дедлайнах; линкуется с deadline_repo, deadline_client
+add_library(deadline_service STATIC
+    src/service/ReminderService.cpp
+)
+target_include_directories(deadline_service PUBLIC src/service)
+target_link_libraries(deadline_service
+    PUBLIC deadline_repo
+    PUBLIC deadline_client
+    PUBLIC deadline_model
+    PRIVATE deadline_dialog
+)
+
 # логика диалога; линкуется с deadline_model, deadline_repo, deadline_view
 add_library(deadline_dialog STATIC
     src/dialog/BotDialogProcessor.cpp
@@ -83,6 +106,7 @@ target_link_libraries(deadline_dialog PRIVATE
     deadline_model
     deadline_repo
     deadline_client
+    deadline_view
     nlohmann_json::nlohmann_json
 )
 
@@ -93,9 +117,25 @@ target_link_libraries(deadline_bot PRIVATE
     deadline_repo
     deadline_client
     deadline_dialog
+    deadline_view
+    deadline_service
 )
 
 option(DEADLINE_BOT_CONSOLE_MODE "Собрать бота с консольным клиентом вместо Telegram" OFF)
 if(DEADLINE_BOT_CONSOLE_MODE)
     target_compile_definitions(deadline_bot PRIVATE DEADLINE_BOT_CONSOLE_MODE)
+endif()
+
+option(DEADLINE_BOT_BUILD_TESTS "Собирать тесты календаря нагрузки и напоминаний" OFF)
+if(DEADLINE_BOT_BUILD_TESTS)
+    enable_testing()
+    add_executable(deadline_tests tests/deadline_tests.cpp)
+    target_link_libraries(deadline_tests PRIVATE
+        deadline_model
+        deadline_repo
+        deadline_client
+        deadline_view
+        deadline_service
+    )
+    add_test(NAME deadline_tests COMMAND deadline_tests)
 endif()

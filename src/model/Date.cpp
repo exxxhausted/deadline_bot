@@ -2,6 +2,7 @@
 
 #include <charconv>
 #include <cstdio>
+#include <ctime>
 #include <optional>
 #include <regex>
 #include <stdexcept>
@@ -153,9 +154,22 @@ Date lstu::dateFromUserInput(std::string_view s) {
 }
 
 Date lstu::todayDate() {
-    const auto today = std::chrono::floor<std::chrono::days>(
-        std::chrono::system_clock::now());
-    return Date{today};
+    // Сегодняшняя дата по локальному времени пользователя, а не по UTC:
+    // иначе ночью бот считал бы «сегодня» вчерашним днём.
+    const std::time_t now = std::time(nullptr);
+    std::tm local{};
+
+#ifdef _WIN32
+    localtime_s(&local, &now);
+#else
+    localtime_r(&now, &local);
+#endif
+
+    return Date{
+        std::chrono::year{local.tm_year + 1900},
+        std::chrono::month{static_cast<unsigned>(local.tm_mon + 1)},
+        std::chrono::day{static_cast<unsigned>(local.tm_mday)}
+    };
 }
 
 Date lstu::addDays(Date d, std::int64_t days) {
@@ -174,7 +188,6 @@ std::int64_t lstu::daysUntil(Date d) {
     if (!d.ok())
         throw std::invalid_argument("некорректная дата");
 
-    const auto today = std::chrono::floor<std::chrono::days>(
-        std::chrono::system_clock::now());
+    const std::chrono::sys_days today{todayDate()};
     return (std::chrono::sys_days{d} - today).count();
 }

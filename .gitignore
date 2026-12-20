@@ -80,3 +80,8 @@ CMakeLists.txt.user*
 .rcc/
 .uic/
 /build*/
+
+# Локальные файлы запуска и сборки
+/build.log
+repository.db
+repository.db-*

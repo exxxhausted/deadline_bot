@@ -13,6 +13,7 @@
 #endif
 
 #include "BotDialogProcessor.hpp"
+#include "ReminderService.hpp"
 
 #include <chrono>
 #include <cstdint>
@@ -24,6 +25,7 @@
 #include <csignal>
 
 #ifdef _WIN32
+#define NOMINMAX       // иначе windows.h ломает std::numeric_limits<T>::max()
 #include <windows.h>
 #endif
 
@@ -66,12 +68,19 @@ int main() {
 
     BotDialogProcessor proc(client,                         //
                             "repository.db");               //
+    ReminderService reminders(proc.repository(), client);   //
     std::int64_t marker = 0;                                //
     std::signal(SIGINT, onStopSignal);                      // Инфраструктура бота
     constexpr int pollTimeoutSec = 30;                      //
     constexpr auto retryDelay = std::chrono::seconds(3);    //
 
     while (!g_stopRequested) {
+
+        try {                                                  //
+            reminders.tick();                                  //
+        } catch (const std::exception& e) {                    // Напоминания
+            std::cerr << "reminders: " << e.what() << '\n';    // о дедлайнах
+        }                                                      //
 
         std::vector<Update> updates;                                //
         try {                                                       //

@@ -46,6 +46,14 @@ TaskRepository::TaskRepository(const std::string& dbPath)
             chat_id     INTEGER PRIMARY KEY,
             state       TEXT    NOT NULL
         );
+
+        CREATE TABLE IF NOT EXISTS reminders (
+            chat_id     INTEGER NOT NULL,
+            task_id     INTEGER NOT NULL,
+            kind        TEXT    NOT NULL,
+            sent_on     TEXT    NOT NULL,
+            PRIMARY KEY (chat_id, task_id, kind, sent_on)
+        );
     )sql");
 }
 
@@ -151,6 +159,50 @@ void TaskRepository::setState(std::int64_t chatId, DialogState state) {
     )sql");
     q.bind(":chat_id", chatId);
     q.bind(":state", toString(state));
+    q.exec();
+}
+
+std::vector<std::int64_t> TaskRepository::activeChats() {
+    SQLite::Statement q(m_db, R"sql(
+        SELECT DISTINCT chat_id FROM tasks WHERE done = 0
+    )sql");
+
+    std::vector<std::int64_t> chats;
+    while (q.executeStep())
+        chats.push_back(q.getColumn("chat_id").getInt64());
+
+    return chats;
+}
+
+bool TaskRepository::wasReminderSent(std::int64_t chatId,
+                                     std::int64_t taskId,
+                                     const std::string& kind,
+                                     const std::string& day) {
+    SQLite::Statement q(m_db, R"sql(
+        SELECT 1 FROM reminders
+        WHERE chat_id = :chat_id AND task_id = :task_id
+          AND kind = :kind AND sent_on = :sent_on
+    )sql");
+    q.bind(":chat_id", chatId);
+    q.bind(":task_id", taskId);
+    q.bind(":kind", kind);
+    q.bind(":sent_on", day);
+
+    return q.executeStep();
+}
+
+void TaskRepository::markReminderSent(std::int64_t chatId,
+                                      std::int64_t taskId,
+                                      const std::string& kind,
+                                      const std::string& day) {
+    SQLite::Statement q(m_db, R"sql(
+        INSERT OR IGNORE INTO reminders (chat_id, task_id, kind, sent_on)
+        VALUES (:chat_id, :task_id, :kind, :sent_on)
+    )sql");
+    q.bind(":chat_id", chatId);
+    q.bind(":task_id", taskId);
+    q.bind(":kind", kind);
+    q.bind(":sent_on", day);
     q.exec();
 }
 

@@ -63,6 +63,9 @@ public:
     void restoreSession(std::int64_t chatId);
     void saveSessions();
 
+    /** Доступ к хранилищу задач (нужен планировщику напоминаний). */
+    TaskRepository& repository() noexcept { return m_repo; }
+
 private:
 
     static StateMachineInput parseUpdate(const Update&);
@@ -83,6 +86,7 @@ private:
                       std::int64_t taskId,
                       const std::string& intro = {});
     void sendEditMenu(std::int64_t chatId, std::int64_t taskId);
+    void sendWeek(std::int64_t chatId, int weekOffset);
 
     void promptTitle(std::int64_t chatId);
     void promptDeadline(std::int64_t chatId);

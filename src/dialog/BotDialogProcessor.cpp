@@ -1,5 +1,7 @@
 #include "BotDialogProcessor.hpp"
 #include "ApiException.hpp"
+#include "LoadModel.hpp"
+#include "WeekView.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -131,6 +133,19 @@ std::string_view argsAfterCommand(std::string_view text) {
     return text.substr(begin);
 }
 
+std::optional<int> parseInt(std::string_view value) {
+    value = value.substr(0, value.find_first_of(" \t\r\n"));
+    if (value.empty())
+        return std::nullopt;
+
+    int number = 0;
+    const auto result = std::from_chars(value.data(), value.data() + value.size(), number);
+    if (result.ec != std::errc{} || result.ptr != value.data() + value.size())
+        return std::nullopt;
+
+    return number;
+}
+
 std::optional<Date> quickDate(std::string_view callbackData) {
     if (callbackData == "dd:today")
         return todayDate();
@@ -239,14 +254,15 @@ BotDialogProcessor::BotDialogProcessor(std::shared_ptr<IClient> client,
                         + ".\nПосмотрите /help или выберите действие на клавиатуре.",
                     InlineKeyboard{
                         {{ "➕ Добавить задачу", "add" }, { "📋 Мои задачи", "list" }},
-                        {{ "❓ Помощь", "help" }}
+                        {{ "📅 Неделя", "week" }, { "❓ Помощь", "help" }}
                     });
             } else if (input.kind == StateMachineInput::Kind::Callback) {
                 m_client->sendMessage(
                     input.chatId,
                     "Эта кнопка уже неактуальна. Откройте меню заново.",
                     InlineKeyboard{
-                        {{ "🏠 В меню", "menu" }, { "📋 Мои задачи", "list" }}
+                        {{ "🏠 В меню", "menu" }, { "📋 Мои задачи", "list" }},
+                        {{ "📅 Неделя", "week" }}
                     });
             } else {
                 m_client->sendMessage(
@@ -255,7 +271,8 @@ BotDialogProcessor::BotDialogProcessor(std::shared_ptr<IClient> client,
                     "посмотрите /help.",
                     InlineKeyboard{
                         {{ "➕ Добавить задачу", "add" }, { "📋 Мои задачи", "list" }},
-                        {{ "🗂 Архив", "archive" }, { "❓ Помощь", "help" }}
+                        {{ "📅 Неделя", "week" }, { "🗂 Архив", "archive" }},
+                        {{ "❓ Помощь", "help" }}
                     });
             }
             return DialogState::Echo;
@@ -543,6 +560,13 @@ bool BotDialogProcessor::handleCommon(const StateMachineInput& input, DialogStat
             return true;
         }
 
+        if (command == "week" || command == "calendar") {
+            resetFlow(input.chatId);
+            state = DialogState::Echo;
+            sendWeek(input.chatId, 0);
+            return true;
+        }
+
         if (command == "show" || command == "task"
             || command == "edit" || command == "delete"
             || command == "done" || command == "undone") {
@@ -593,7 +617,7 @@ bool BotDialogProcessor::handleCommon(const StateMachineInput& input, DialogStat
         return true;
 
     if (data == "menu" || data == "help" || data == "cancel"
-        || data == "add" || data == "list" || data == "archive") {
+        || data == "add" || data == "list" || data == "archive" || data == "week") {
         resetFlow(input.chatId);
         state = DialogState::Echo;
 
@@ -609,8 +633,21 @@ bool BotDialogProcessor::handleCommon(const StateMachineInput& input, DialogStat
             promptTitle(input.chatId);
         } else if (data == "list")
             sendTaskList(input.chatId, false);
+        else if (data == "week")
+            sendWeek(input.chatId, 0);
         else
             sendTaskList(input.chatId, true);
+        return true;
+    }
+
+    if (parts.size() == 2 && parts[0] == "week") {
+        const auto offset = parseInt(parts[1]);
+        if (!offset)
+            return false;
+
+        resetFlow(input.chatId);
+        state = DialogState::Echo;
+        sendWeek(input.chatId, *offset);
         return true;
     }
 
@@ -749,6 +786,7 @@ void BotDialogProcessor::sendWelcome(std::int64_t chatId) {
         "Что можно сделать:\n"
         "• ➕ добавить задачу с дедлайном и описанием;\n"
         "• 📋 посмотреть активные задачи и сроки;\n"
+        "• 📅 оценить нагрузку на неделю и увидеть перегруженные дни;\n"
         "• ✏️ изменить название, дедлайн или описание;\n"
         "• ✅ отметить задачу выполненной;\n"
         "• 🗂 держать выполненные в архиве.\n\n"
@@ -766,6 +804,7 @@ void BotDialogProcessor::sendHelp(std::int64_t chatId) {
         "Команды:\n"
         "/add — добавить задачу\n"
         "/list — активные задачи\n"
+        "/week — нагрузка на неделю\n"
         "/archive — выполненные задачи\n"
         "/show <id> — открыть задачу\n"
         "/edit <id> — изменить задачу\n"
@@ -774,11 +813,13 @@ void BotDialogProcessor::sendHelp(std::int64_t chatId) {
         "/delete <id> — удалить задачу\n"
         "/cancel — отменить текущий ввод\n"
         "/menu — главное меню\n\n"
+        "Напоминания приходят сами: утренняя сводка в 9:00, а также за 3 дня, "
+        "за 1 день и в день дедлайна.\n\n"
         "Во время добавления или редактирования можно нажимать кнопки — "
         "они подскажут следующий шаг.",
         InlineKeyboard{
             {{ "➕ Добавить задачу", "add" }, { "📋 Мои задачи", "list" }},
-            {{ "🗂 Архив", "archive" }, { "🏠 В меню", "menu" }}
+            {{ "📅 Неделя", "week" }, { "🏠 В меню", "menu" }}
         });
 }
 
@@ -793,7 +834,8 @@ void BotDialogProcessor::sendMainMenu(std::int64_t chatId, const std::string& in
         text,
         InlineKeyboard{
             {{ "➕ Добавить задачу", "add" }, { "📋 Мои задачи", "list" }},
-            {{ "🗂 Архив", "archive" }, { "❓ Помощь", "help" }}
+            {{ "📅 Неделя", "week" }, { "🗂 Архив", "archive" }},
+            {{ "❓ Помощь", "help" }}
         });
 }
 
@@ -815,11 +857,13 @@ void BotDialogProcessor::sendTaskList(std::int64_t chatId,
         InlineKeyboard keyboard;
         if (archive)
             keyboard = {
-                {{ "📋 Активные задачи", "list" }, { "➕ Добавить задачу", "add" }}
+                {{ "📋 Активные задачи", "list" }, { "📅 Неделя", "week" }},
+                {{ "➕ Добавить задачу", "add" }}
             };
         else
             keyboard = {
-                {{ "➕ Добавить задачу", "add" }, { "🗂 Архив", "archive" }}
+                {{ "➕ Добавить задачу", "add" }, { "📅 Неделя", "week" }},
+                {{ "🗂 Архив", "archive" }}
             };
 
         m_client->sendMessage(chatId, text, keyboard);
@@ -875,6 +919,8 @@ void BotDialogProcessor::sendTaskList(std::int64_t chatId,
             { "➕ Добавить задачу", "add" },
             { "🗂 Архив", "archive" }
         });
+
+    keyboard.push_back({{ "📅 Неделя", "week" }});
 
     m_client->sendMessage(chatId, text, keyboard);
 }
@@ -938,6 +984,19 @@ void BotDialogProcessor::sendEditMenu(std::int64_t chatId, std::int64_t taskId) 
             {{ "Описание", "edit:description:" + id }},
             {{ "⬅️ К задаче", "task:" + id }}
         });
+}
+
+void BotDialogProcessor::sendWeek(std::int64_t chatId, int weekOffset) {
+    // Далеко от текущей недели листать незачем.
+    weekOffset = std::clamp(weekOffset, -52, 52);
+
+    const Date today = todayDate();
+    const Date monday = addDays(startOfWeek(today), static_cast<std::int64_t>(weekOffset) * 7);
+    const std::vector<Task> tasks = m_repo.taskList(chatId, TaskFilter::Active);
+    const WeekLoad week = buildWeek(tasks, monday, today);
+    const WeekScreen screen = buildWeekScreen(week, weekOffset, today);
+
+    m_client->sendMessage(chatId, screen.text, screen.keyboard, "HTML");
 }
 
 void BotDialogProcessor::promptTitle(std::int64_t chatId) {
@@ -1083,7 +1142,8 @@ void BotDialogProcessor::restoreSession(std::int64_t chatId) {
             "Бот перезапускался, поэтому незавершённый ввод сброшен.\n"
             "Откройте /menu и продолжите.",
             InlineKeyboard{
-                {{ "🏠 В меню", "menu" }, { "📋 Мои задачи", "list" }}
+                {{ "🏠 В меню", "menu" }, { "📋 Мои задачи", "list" }},
+                {{ "📅 Неделя", "week" }}
             });
 }
 

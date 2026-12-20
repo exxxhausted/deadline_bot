@@ -114,10 +114,20 @@ void TelegramClient::sendMessage(std::int64_t chatId, const std::string& text) c
 void TelegramClient::sendMessage(std::int64_t chatId,
                                  const std::string& text,
                                  const InlineKeyboard& keyboard) const {
+    sendMessage(chatId, text, keyboard, {});
+}
+
+void TelegramClient::sendMessage(std::int64_t chatId,
+                                 const std::string& text,
+                                 const InlineKeyboard& keyboard,
+                                 const std::string& parseMode) const {
     cpr::Payload payload{
         {"chat_id", std::to_string(chatId)},
         {"text", text}
     };
+
+    if (!parseMode.empty())
+        payload.Add(cpr::Pair{"parse_mode", parseMode});
 
     if (!keyboard.empty())
         payload.Add(cpr::Pair{"reply_markup", buildInlineKeyboard(keyboard).dump()});

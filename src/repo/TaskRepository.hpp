@@ -42,6 +42,21 @@ public:
     std::optional<DialogState> getState(std::int64_t chatId);
     void setState(std::int64_t chatId, DialogState state);
 
+    /** Чаты, у которых есть хотя бы одна активная задача. */
+    std::vector<std::int64_t> activeChats();
+
+    /** Отправлялось ли уже напоминание этого вида в этот день. */
+    bool wasReminderSent(std::int64_t chatId,
+                         std::int64_t taskId,
+                         const std::string& kind,
+                         const std::string& day);
+
+    /** Запоминает отправленное напоминание, чтобы не дублировать его. */
+    void markReminderSent(std::int64_t chatId,
+                          std::int64_t taskId,
+                          const std::string& kind,
+                          const std::string& day);
+
 private:
     SQLite::Database m_db;
 };
