@@ -1,3 +1,4 @@
+#include "BotDialogProcessor.hpp"
 #include "LoadModel.hpp"
 #include "ReminderService.hpp"
 #include "TaskRepository.hpp"
@@ -213,6 +214,73 @@ public:
     }
 };
 
+void testMainWindowButtons() {
+    const std::string dbPath =
+        (std::filesystem::temp_directory_path()
+         / ("deadline_bot_ui_test_"
+            + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count())
+            + ".db")).string();
+    std::filesystem::remove(dbPath);
+    std::filesystem::remove(dbPath + "-journal");
+
+    {
+        auto client = std::make_shared<FakeClient>();
+        BotDialogProcessor proc(client, dbPath);
+        constexpr std::int64_t chat = 555;
+
+        auto hasButton = [](const InlineKeyboard& keyboard, const std::string& data) {
+            for (const auto& row : keyboard)
+                for (const auto& button : row)
+                    if (button.callbackData == data)
+                        return true;
+            return false;
+        };
+
+        // /start — приветственное окно: должна быть кнопка «📅 Неделя».
+        Update start;
+        start.updateId = 1;
+        start.chatId = chat;
+        start.text = "/start";
+        proc.stateMachineStep(start);
+        CHECK(!client->sent.empty());
+        if (!client->sent.empty()) {
+            CHECK_CONTAINS(client->sent.back().text, "Привет! Я бот-дедлайн");
+            CHECK(hasButton(client->sent.back().keyboard, "week"));
+            CHECK(client->sent.back().parseMode.empty());
+        }
+
+        // /menu — главное меню: кнопка тоже на месте.
+        Update menu;
+        menu.updateId = 2;
+        menu.chatId = chat;
+        menu.text = "/menu";
+        proc.stateMachineStep(menu);
+        CHECK(!client->sent.empty());
+        if (!client->sent.empty()) {
+            CHECK_CONTAINS(client->sent.back().text, "Главное меню");
+            CHECK(hasButton(client->sent.back().keyboard, "week"));
+        }
+
+        // Нажатие кнопки «📅 Неделя» открывает календарь с HTML-разметкой.
+        Update weekButton;
+        weekButton.updateId = 3;
+        weekButton.chatId = chat;
+        weekButton.callbackQueryId = "callback-1";
+        weekButton.callbackData = "week";
+        proc.stateMachineStep(weekButton);
+        CHECK(!client->sent.empty());
+        if (!client->sent.empty()) {
+            CHECK_CONTAINS(client->sent.back().text, "<b>📅 ");
+            CHECK_CONTAINS(client->sent.back().text, "<pre>");
+            CHECK(client->sent.back().parseMode == "HTML");
+            CHECK(hasButton(client->sent.back().keyboard, "week:0"));
+        }
+    }
+
+    std::filesystem::remove(dbPath);
+    std::filesystem::remove(dbPath + "-journal");
+}
+
 void testReminders() {
     const std::string dbPath =
         (std::filesystem::temp_directory_path()
@@ -327,6 +395,7 @@ void testReminders() {
 int main() {
     testDates();
     testLoadModel();
+    testMainWindowButtons();
     testReminders();
 
     if (g_failures != 0) {

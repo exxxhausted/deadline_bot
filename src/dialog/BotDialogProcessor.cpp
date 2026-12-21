@@ -793,7 +793,8 @@ void BotDialogProcessor::sendWelcome(std::int64_t chatId) {
         "Выберите действие на клавиатуре ниже или введите /help.",
         InlineKeyboard{
             {{ "➕ Добавить задачу", "add" }, { "📋 Мои задачи", "list" }},
-            {{ "🗂 Архив", "archive" }, { "❓ Помощь", "help" }}
+            {{ "📅 Неделя", "week" }, { "🗂 Архив", "archive" }},
+            {{ "❓ Помощь", "help" }}
         });
 }
 

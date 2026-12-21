@@ -136,6 +136,7 @@ if(DEADLINE_BOT_BUILD_TESTS)
         deadline_client
         deadline_view
         deadline_service
+        deadline_dialog
     )
     add_test(NAME deadline_tests COMMAND deadline_tests)
 endif()
